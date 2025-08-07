@@ -152,6 +152,53 @@ Supported analytics platforms:
 
 This ensures user privacy is respected and no tracking occurs without explicit consent.
 
+#### Button Visibility Control
+
+You can control which buttons are displayed using the `button_visibility` option. This allows you to customize the available copy options based on your needs:
+
+```yaml
+plugins:
+  - copy-to-llm:
+      button_visibility:
+        copy_page: true             # Copy entire page button (default: true)
+        copy_markdown_link: true    # Copy markdown link button (default: true)
+        view_as_markdown: true      # View as markdown button (default: true)
+        open_in_chatgpt: true       # Open in ChatGPT button (default: true)
+        open_in_claude: true        # Open in Claude button (default: true)
+```
+
+**Button descriptions:**
+- `copy_page`: Main "Copy page" button that copies the entire page content as formatted markdown
+- `copy_markdown_link`: Copies a direct link to the raw markdown file
+- `view_as_markdown`: Opens the raw markdown file in a new tab for viewing
+- `open_in_chatgpt`: Opens ChatGPT with a prompt to read the markdown file
+- `open_in_claude`: Opens Claude with a prompt to read the markdown file
+
+**Examples:**
+
+Minimal configuration (only show the main copy button):
+```yaml
+plugins:
+  - copy-to-llm:
+      button_visibility:
+        copy_page: true
+        copy_markdown_link: false
+        view_as_markdown: false
+        open_in_chatgpt: false
+        open_in_claude: false
+```
+
+LLM-focused configuration (hide manual link options):
+```yaml
+plugins:
+  - copy-to-llm:
+      button_visibility:
+        copy_markdown_link: false
+        view_as_markdown: false
+```
+
+If you set all buttons to `false`, no copy functionality will be displayed on pages.
+
 ## How It Works
 
 The plugin automatically:

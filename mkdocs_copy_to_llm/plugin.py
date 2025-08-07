@@ -25,6 +25,13 @@ class CopyToLLMPluginConfig(Config):
     repo_url = config_options.Type(str, default="")
     minify = config_options.Type(bool, default=True)
     analytics = config_options.Type(bool, default=False)
+    button_visibility = config_options.Type(dict, default={
+        "copy_page": True,
+        "copy_markdown_link": True,
+        "view_as_markdown": True,
+        "open_in_chatgpt": True,
+        "open_in_claude": True
+    })
 
 
 class CopyToLLMPlugin(BasePlugin[CopyToLLMPluginConfig]):
@@ -216,6 +223,21 @@ class CopyToLLMPlugin(BasePlugin[CopyToLLMPluginConfig]):
         analytics_enabled = "true" if self.config.get("analytics", False) else "false"
         meta_tags.append(
             f'<meta name="mkdocs-copy-to-llm-analytics" content="{analytics_enabled}">'
+        )
+
+        # Inject button visibility configuration
+        button_visibility = self.config.get("button_visibility", {
+            "copy_page": True,
+            "copy_markdown_link": True,
+            "view_as_markdown": True,
+            "open_in_chatgpt": True,
+            "open_in_claude": True
+        })
+        import json
+        button_visibility_json = json.dumps(button_visibility)
+        escaped_json = button_visibility_json.replace('"', '&quot;')
+        meta_tags.append(
+            f'<meta name="mkdocs-copy-to-llm-button-visibility" content="{escaped_json}">'
         )
 
         # Insert all meta tags after <head> tag

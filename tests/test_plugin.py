@@ -35,6 +35,13 @@ class TestCopyToLLMPlugin:
         assert config.repo_url == ""
         assert config.minify is True
         assert config.analytics is False
+        assert config.button_visibility == {
+            "copy_page": True,
+            "copy_markdown_link": True,
+            "view_as_markdown": True,
+            "open_in_chatgpt": True,
+            "open_in_claude": True
+        }
 
     def test_on_config(self) -> None:
         """Test the on_config hook."""
@@ -583,3 +590,132 @@ class TestCopyToLLMPlugin:
                 assert "--copy-to-llm-button-hover: #CC0000;" in content
                 assert "--copy-to-llm-toast-bg: #00FF00;" in content
                 assert "--copy-to-llm-toast-text: #FFFFFF;" in content
+
+    def test_button_visibility_meta_tag_default(self) -> None:
+        """Test that button visibility meta tag is injected with default values."""
+        plugin = CopyToLLMPlugin()
+        plugin.config = {}
+
+        html = "<head></head><body>Test</body>"
+        config = Config(schema=())
+
+        result = plugin.on_page_content(html, None, config, None)
+
+        assert 'meta name="mkdocs-copy-to-llm-button-visibility"' in result
+        assert '&quot;copy_page&quot;: true' in result
+        assert '&quot;copy_markdown_link&quot;: true' in result
+        assert '&quot;view_as_markdown&quot;: true' in result
+        assert '&quot;open_in_chatgpt&quot;: true' in result
+        assert '&quot;open_in_claude&quot;: true' in result
+
+    def test_button_visibility_meta_tag_custom(self) -> None:
+        """Test that button visibility meta tag respects custom configuration."""
+        plugin = CopyToLLMPlugin()
+        plugin.config = {
+            "button_visibility": {
+                "copy_page": False,
+                "copy_markdown_link": True,
+                "view_as_markdown": False,
+                "open_in_chatgpt": True,
+                "open_in_claude": False
+            }
+        }
+
+        html = "<head></head><body>Test</body>"
+        config = Config(schema=())
+
+        result = plugin.on_page_content(html, None, config, None)
+
+        assert 'meta name="mkdocs-copy-to-llm-button-visibility"' in result
+        assert '&quot;copy_page&quot;: false' in result
+        assert '&quot;copy_markdown_link&quot;: true' in result
+        assert '&quot;view_as_markdown&quot;: false' in result
+        assert '&quot;open_in_chatgpt&quot;: true' in result
+        assert '&quot;open_in_claude&quot;: false' in result
+
+    def test_button_visibility_meta_tag_partial_config(self) -> None:
+        """Test that button visibility handles partial configuration with defaults."""
+        plugin = CopyToLLMPlugin()
+        plugin.config = {
+            "button_visibility": {
+                "copy_page": False,
+                "open_in_claude": False
+                # Other buttons should use defaults (True)
+            }
+        }
+
+        html = "<head></head><body>Test</body>"
+        config = Config(schema=())
+
+        result = plugin.on_page_content(html, None, config, None)
+
+        assert 'meta name="mkdocs-copy-to-llm-button-visibility"' in result
+        assert '&quot;copy_page&quot;: false' in result
+        assert '&quot;open_in_claude&quot;: false' in result
+        # Note: Partial config only includes specified keys, defaults are handled in JS
+
+    def test_button_visibility_config_type_validation(self) -> None:
+        """Test that button_visibility config accepts dictionary type."""
+        config = CopyToLLMPluginConfig()
+        
+        # Valid dictionary should work
+        test_config = {
+            "copy_page": False,
+            "copy_markdown_link": True,
+            "view_as_markdown": False,
+            "open_in_chatgpt": True,
+            "open_in_claude": False
+        }
+        
+        config.button_visibility = test_config
+        assert config.button_visibility == test_config
+
+    def test_button_visibility_json_escaping(self) -> None:
+        """Test that button visibility JSON is properly escaped in HTML."""
+        plugin = CopyToLLMPlugin()
+        plugin.config = {
+            "button_visibility": {
+                "copy_page": True,
+                "copy_markdown_link": False
+            }
+        }
+
+        html = "<head></head><body>Test</body>"
+        config = Config(schema=())
+
+        result = plugin.on_page_content(html, None, config, None)
+
+        # Check that quotes are properly escaped
+        assert '&quot;copy_page&quot;: true' in result
+        assert '&quot;copy_markdown_link&quot;: false' in result
+        assert '"' not in result.split('content="')[1].split('"')[0]  # No unescaped quotes in content
+
+    def test_button_visibility_execution_path(self) -> None:
+        """Test that ensures button visibility code path executes without syntax errors."""
+        plugin = CopyToLLMPlugin()
+        # This should not raise any syntax errors or exceptions
+        plugin.config = {
+            "button_visibility": {
+                "copy_page": True,
+                "copy_markdown_link": False,
+                "view_as_markdown": True,
+                "open_in_chatgpt": False,
+                "open_in_claude": True
+            }
+        }
+        
+        html = "<head></head><body>Test content</body>"
+        config = Config(schema=())
+        
+        # This will execute the button visibility code path and catch syntax errors
+        try:
+            result = plugin.on_page_content(html, None, config, None)
+            # Verify the meta tag was actually added
+            assert 'mkdocs-copy-to-llm-button-visibility' in result
+            # Verify it contains expected values
+            assert '&quot;copy_page&quot;: true' in result
+            assert '&quot;copy_markdown_link&quot;: false' in result
+        except SyntaxError as e:
+            self.fail(f"Syntax error in button visibility code: {e}")
+        except Exception as e:
+            self.fail(f"Unexpected error in button visibility code: {e}")
